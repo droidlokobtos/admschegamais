@@ -36,7 +36,7 @@ const today = "2026-10-17";
 function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => void }) {
   const role = profile.role === "admin_master" ? "master" : "adm";
   const adminLevel = profile.admin_level ?? 1;
-  const [active, setActive] = useState("Visão geral");
+  const [active, setActive] = useState(role === "master" ? "Visão geral" : "Meu painel");
   const [reports, setReports] = useState<Report[]>(initialReports);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Todos");
@@ -54,7 +54,7 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
     const matchesStatus = statusFilter === "Todos" || r.status === statusFilter;
     const matchesRole = role === "master" || adminLevel >= 2 || r.adm === "Meu relatório";
     return matchesSearch && matchesStatus && matchesRole;
-  }), [reports, search, statusFilter, role]);
+  }), [reports, search, statusFilter, role, adminLevel]);
 
   const pending = reports.filter((r) => r.status !== "Aprovado").length;
   const approved = reports.filter((r) => r.status === "Aprovado").length;
@@ -87,8 +87,10 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
 
   const navItems = role === "master"
     ? [{ label: "Visão geral", icon: LayoutDashboard }, { label: "Relatórios", icon: ClipboardList }, { label: "Relatório geral", icon: FileCheck2 }, { label: "Equipe", icon: Users }]
-    : adminLevel >= 2
-      ? [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Relatórios recebidos", icon: FileCheck2 }, { label: "Novo relatório", icon: FilePlus2 }]
+    : adminLevel >= 3
+      ? [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Relatórios recebidos", icon: FileCheck2 }, { label: "Relatório geral", icon: FileCheck2 }, { label: "Novo relatório", icon: FilePlus2 }]
+      : adminLevel === 2
+        ? [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Relatórios recebidos", icon: FileCheck2 }, { label: "Novo relatório", icon: FilePlus2 }]
       : [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Novo relatório", icon: FilePlus2 }];
 
   return (

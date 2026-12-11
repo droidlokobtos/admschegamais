@@ -1,0 +1,1 @@
+-- Adds the admin_level column to profiles.

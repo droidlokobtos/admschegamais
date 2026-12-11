@@ -8,6 +8,7 @@ export type UserProfile = {
   username: string | null;
   display_name: string | null;
   role: "admin_master" | "adm";
+  admin_level: 1 | 2 | 3;
   is_active: boolean;
 };
 
@@ -24,7 +25,7 @@ export default function AuthGate() {
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) { setProfile(null); setLoading(false); return; }
     const { data, error: profileError } = await supabase
-      .from("profiles").select("id, username, display_name, role, is_active")
+      .from("profiles").select("id, username, display_name, role, admin_level, is_active")
       .eq("id", sessionData.session.user.id).maybeSingle();
     if (profileError || !data || !data.is_active) {
       await supabase.auth.signOut();

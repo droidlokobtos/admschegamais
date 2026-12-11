@@ -35,6 +35,7 @@ const today = "2026-10-17";
 
 function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => void }) {
   const role = profile.role === "admin_master" ? "master" : "adm";
+  const adminLevel = profile.admin_level ?? 1;
   const [active, setActive] = useState("Visão geral");
   const [reports, setReports] = useState<Report[]>(initialReports);
   const [search, setSearch] = useState("");
@@ -51,7 +52,7 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
   const visibleReports = useMemo(() => reports.filter((r) => {
     const matchesSearch = [r.adm, r.id, r.shift, r.level].join(" ").toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === "Todos" || r.status === statusFilter;
-    const matchesRole = role === "master" || r.adm === "Meu relatório";
+    const matchesRole = role === "master" || adminLevel >= 2 || r.adm === "Meu relatório";
     return matchesSearch && matchesStatus && matchesRole;
   }), [reports, search, statusFilter, role]);
 
@@ -86,7 +87,9 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
 
   const navItems = role === "master"
     ? [{ label: "Visão geral", icon: LayoutDashboard }, { label: "Relatórios", icon: ClipboardList }, { label: "Relatório geral", icon: FileCheck2 }, { label: "Equipe", icon: Users }]
-    : [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Novo relatório", icon: FilePlus2 }];
+    : adminLevel >= 2
+      ? [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Relatórios recebidos", icon: FileCheck2 }, { label: "Novo relatório", icon: FilePlus2 }]
+      : [{ label: "Meu painel", icon: LayoutDashboard }, { label: "Meus relatórios", icon: ClipboardList }, { label: "Novo relatório", icon: FilePlus2 }];
 
   return (
     <div className="app-shell">
@@ -99,7 +102,7 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
         <div className="workspace-label">ESPAÇO DE TRABALHO</div>
         <div className="role-switch">
           <div className="role-avatar">{role === "master" ? <ShieldCheck size={18}/> : <Users size={18}/>}</div>
-          <div className="role-copy"><strong>{role === "master" ? "ADM Master" : "Área do ADM"}</strong><span>{role === "master" ? "Acesso de gestão" : "Acesso individual"}</span></div>
+          <div className="role-copy"><strong>{role === "master" ? "ADM Master" : "Área do ADM"}</strong><span>{role === "master" ? "Acesso total de gestão" : `ADM Nível ${adminLevel}`}</span></div>
           <ChevronDown size={16} className="muted-icon"/>
         </div>
         <nav className="navigation">
@@ -160,7 +163,7 @@ function App({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => vo
               </section>
 
               <section className="panel reports-panel">
-                <div className="panel-heading"><div><h2>{role === "master" ? "Relatórios recentes" : "Meus relatórios"}</h2><p>{role === "master" ? "Consulte, confira e atualize o status de cada envio." : "Acompanhe os relatórios que você registrou."}</p></div><button className="button button-secondary button-small" onClick={() => setNotice("Filtros adicionais serão disponibilizados na versão conectada.")}><Filter size={15}/> Filtros</button></div>
+                <div className="panel-heading"><div><h2>{role === "master" ? "Relatórios recentes" : adminLevel >= 2 && active === "Relatórios recebidos" ? "Relatórios recebidos" : "Meus relatórios"}</h2><p>{role === "master" ? "Consulte, confira e atualize o status de cada envio." : adminLevel >= 2 && active === "Relatórios recebidos" ? "Visualização de todos os relatórios enviados pela equipe. Acesso somente para supervisão." : "Acompanhe os relatórios que você registrou."}</p></div><button className="button button-secondary button-small" onClick={() => setNotice("Filtros adicionais serão disponibilizados na versão conectada.")}><Filter size={15}/> Filtros</button></div>
                 <div className="table-toolbar"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por ADM, código ou turno..."/></div><select className="status-select" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option>Todos</option><option>Enviado</option><option>Em análise</option><option>Aprovado</option></select></div>
                 <div className="table-wrap"><table><thead><tr><th>IDENTIFICAÇÃO</th><th>DATA / TURNO</th><th>HORÁRIO</th><th>STATUS</th><th></th></tr></thead><tbody>
                   {visibleReports.map(r=><tr key={r.id}><td><div className="report-ident"><div className="report-icon"><ClipboardList size={17}/></div><div><strong>{r.adm}</strong><span>{r.id} · {r.level}</span></div></div></td><td><strong>{r.date}</strong><span className="cell-sub">{r.shift}</span></td><td><strong>{r.start} – {r.end}</strong><span className="cell-sub">{r.room}</span></td><td><StatusBadge status={r.status}/></td><td><button className="text-action" onClick={()=>setSelected(r)}>Ver detalhes <ArrowUpRight size={14}/></button></td></tr>)}

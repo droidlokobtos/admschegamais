@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) return response(401, { error: "Sessão inválida ou expirada." });
 
-  let body: { targetId?: string; action?: string };
+  let body: { targetId?: string; action?: string; adminLevel?: number };
   try {
     body = await req.json();
   } catch {
@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
   }
   const targetId = body.targetId;
   const action = body.action;
-  if (!targetId || !["promote", "demote", "deactivate"].includes(action ?? "")) {
+  if (!targetId || !["promote", "demote", "deactivate", "set_level"].includes(action ?? "")) {
     return response(400, { error: "Informe targetId e uma ação válida." });
   }
   if (targetId === userData.user.id && action !== "promote") {
@@ -61,6 +61,16 @@ Deno.serve(async (req: Request) => {
   const { data: target, error: targetError } = await supabase
     .from("profiles").select("id, role, is_active").eq("id", targetId).maybeSingle();
   if (targetError || !target) return response(404, { error: "Conta de destino não encontrada." });
+
+  if (action === "set_level") {
+    if (![1, 2, 3].includes(body.adminLevel ?? 0)) {
+      return response(400, { error: "Informe um nível administrativo válido (1, 2 ou 3)." });
+    }
+    const { error } = await supabase.from("profiles")
+      .update({ admin_level: body.adminLevel }).eq("id", targetId);
+    if (error) return response(error.code === "42501" ? 403 : 400, { error: "Não foi possível alterar o nível administrativo.", detail: error.message });
+    return response(200, { success: true, action, targetId, adminLevel: body.adminLevel });
+  }
 
   if (action === "promote") {
     if (target.role === "admin_master") return response(409, { error: "A conta já é Admin Master." });

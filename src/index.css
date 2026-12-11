@@ -14,3 +14,5 @@
 .auth-card input{width:100%;padding:12px;border:1px solid var(--border,#293143);border-radius:9px;background:var(--bg,#101522);color:inherit;font:inherit}
 .auth-card .button{justify-content:center;width:100%;padding:12px}
 .auth-error{padding:10px 12px;border-radius:8px;background:#7f1d1d22;color:#fca5a5!important;font-size:13px}
+
+.team-level-select{border:1px solid #e3e6ee;background:#fff;color:#515a70;border-radius:7px;padding:7px 8px;font-size:10px;max-width:105px}.team-level-select:disabled{opacity:.55;cursor:wait}
